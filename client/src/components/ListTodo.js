@@ -17,7 +17,7 @@ function ListToDo(params) {
         try {
             const responce =await axios.delete(`http://localhost:5000/todos/${id}`);
             console.log(responce.statusText);
-            setTodos(todos.filter(todo => todo.todo_id!=id));
+            setTodos(todos.filter(todo => todo.todo_id !== id));
         } catch (error) {
             console.log(error.message);
         }
