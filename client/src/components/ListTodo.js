@@ -19,6 +19,16 @@ function ListToDo() {
         }
     }
 
+    async function toggleTodo(todo) {
+        try {
+            const response = await axios.patch(`http://localhost:5000/todos/${todo.todo_id}`, { completed: !todo.completed });
+            setTodos((current) => current.map((item) => item.todo_id === todo.todo_id ? response.data : item));
+        } catch (requestError) {
+            setError(requestError.response?.data?.error?.message || "Unable to update todo.");
+            setStatus("error");
+        }
+    }
+
     async function deleteToDo(id) {
         try {
             await axios.delete(`http://localhost:5000/todos/${id}`);
@@ -42,7 +52,7 @@ function ListToDo() {
             {status === "ready" && todos.length > 0 && (
                 <table className="table mt-5" style={{ backgroundColor: "#eeeee4" }}>
                     <thead>
-                        <tr><th>Description</th><th>Edit</th><th>Delete</th></tr>
+                        <tr><th>Description</th><th>Complete</th><th>Edit</th><th>Delete</th></tr>
                     </thead>
                     <tbody>
                         {todos.map((todo) => (
