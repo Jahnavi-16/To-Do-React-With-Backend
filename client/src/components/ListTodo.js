@@ -57,7 +57,8 @@ function ListToDo() {
                     <tbody>
                         {todos.map((todo) => (
                             <tr key={todo.todo_id}>
-                                <td>{todo.item}</td>
+                                <td style={{ textDecoration: todo.completed ? "line-through" : "none" }}>{todo.item}</td>
+                                <td><input type="checkbox" aria-label={`Complete ${todo.item}`} checked={Boolean(todo.completed)} onChange={() => toggleTodo(todo)} /></td>
                                 <td><EditTodo todo={todo} /></td>
                                 <td><button className="btn btn-danger" onClick={() => deleteToDo(todo.todo_id)}>Delete</button></td>
                             </tr>
