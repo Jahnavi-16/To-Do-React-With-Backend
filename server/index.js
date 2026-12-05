@@ -3,6 +3,8 @@ import cors from "cors";
 import db from "./db.js";
 import bodyParser from "body-parser";
 
+const sendError = (res, status, code, message) => res.status(status).json({ error: { code, message } });
+
 export function createApp(database = db) {
   const app = express();
 
@@ -14,7 +16,7 @@ export function createApp(database = db) {
     try {
       const item = req.body.item;
       if (!item || !item.trim()) {
-        return res.status(400).json({ error: "item is required" });
+        return sendError(res, 400, "VALIDATION_ERROR", "item is required");
       }
 
       const newTodo = await database.query(
@@ -24,7 +26,7 @@ export function createApp(database = db) {
       return res.status(201).json(newTodo.rows[0]);
     } catch (error) {
       console.error("Create todo failed:", error.message);
-      return res.status(500).json({ error: "Failed to create todo" });
+      return sendError(res, 500, "CREATE_FAILED", "Failed to create todo");
     }
   });
 
@@ -34,7 +36,7 @@ export function createApp(database = db) {
       return res.json(allTodo.rows);
     } catch (error) {
       console.error("List todos failed:", error.message);
-      return res.status(500).json({ error: "Failed to fetch todos" });
+      return sendError(res, 500, "LIST_FAILED", "Failed to fetch todos");
     }
   });
 
@@ -44,10 +46,11 @@ export function createApp(database = db) {
         "select * from todo where todo_id=$1",
         [req.params.id],
       );
-      return res.json(getTodo.rows);
+      if (getTodo.rows.length === 0) return sendError(res, 404, "NOT_FOUND", "Todo not found");
+      return res.json(getTodo.rows[0]);
     } catch (error) {
       console.error("Get todo failed:", error.message);
-      return res.status(500).json({ error: "Failed to fetch todo" });
+      return sendError(res, 500, "GET_FAILED", "Failed to fetch todo");
     }
   });
 
@@ -65,7 +68,7 @@ export function createApp(database = db) {
       return res.json("Todo Updated");
     } catch (error) {
       console.error("Update todo failed:", error.message);
-      return res.status(500).json({ error: "Failed to update todo" });
+      return sendError(res, 500, "UPDATE_FAILED", "Failed to update todo");
     }
   });
 
@@ -77,7 +80,7 @@ export function createApp(database = db) {
       return res.json("Todo was deleted successfully!");
     } catch (error) {
       console.error("Delete todo failed:", error.message);
-      return res.status(500).json({ error: "Failed to delete todo" });
+      return sendError(res, 500, "DELETE_FAILED", "Failed to delete todo");
     }
   });
 
