@@ -24,6 +24,8 @@ jobs:
         run: npm ci
       - name: Install client dependencies
         run: npm ci --prefix client
+      - name: Run API tests
+        run: npm test
       - name: Run client tests
         run: npm test --prefix client -- --watchAll=false --passWithNoTests
       - name: Build client
