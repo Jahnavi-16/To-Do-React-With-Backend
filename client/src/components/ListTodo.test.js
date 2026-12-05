@@ -1,9 +1,9 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import axios from "axios";
 import ListToDo from "./ListTodo";
 
 jest.mock("axios");
+const axios = require("axios");
 
 test("loads todos and removes a todo after delete", async () => {
   axios.get.mockResolvedValue({
