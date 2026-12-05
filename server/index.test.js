@@ -78,7 +78,16 @@ test("todo API rejects empty items", async () => {
     });
 
     assert.equal(response.status, 400);
-    assert.deepEqual(await response.json(), { error: "item is required" });
+    assert.deepEqual(await response.json(), { error: { code: "VALIDATION_ERROR", message: "item is required" } });
     assert.equal(database.calls.length, 0);
+  });
+});
+
+
+test("todo API returns a consistent not-found error", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/todos/999`);
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), { error: { code: "NOT_FOUND", message: "Todo not found" } });
   });
 });
