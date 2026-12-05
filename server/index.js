@@ -54,6 +54,23 @@ export function createApp(database = db) {
     }
   });
 
+  app.patch("/todos/:id", async (req, res) => {
+    if (typeof req.body.completed !== "boolean") {
+      return sendError(res, 400, "VALIDATION_ERROR", "completed must be a boolean");
+    }
+    try {
+      const updated = await database.query(
+        "UPDATE todo SET completed = $1 WHERE todo_id = $2 RETURNING *",
+        [req.body.completed, req.params.id],
+      );
+      if (updated.rows.length === 0) return sendError(res, 404, "NOT_FOUND", "Todo not found");
+      return res.json(updated.rows[0]);
+    } catch (error) {
+      console.error("Complete todo failed:", error.message);
+      return sendError(res, 500, "COMPLETE_FAILED", "Failed to update todo completion");
+    }
+  });
+
   app.put("/todos/:id", async (req, res) => {
     try {
       const item = req.body.item;
