@@ -1,11 +1,13 @@
 import pg from "pg";
 
 const db = new pg.Client({
-  user: process.env.PGUSER || "postgres",
+  connectionString: process.env.DATABASE_URL || undefined,
+  user: process.env.PGUSER,
   host: process.env.PGHOST || "localhost",
-  database: process.env.PGDATABASE || "Keeper_App",
-  password: process.env.PGPASSWORD || "Jahnavi@16",
+  database: process.env.PGDATABASE || "todo_app",
+  password: process.env.PGPASSWORD,
   port: Number(process.env.PGPORT || 5432),
+  ssl: process.env.PGSSL === "true" ? { rejectUnauthorized: false } : undefined,
 });
 
 if (process.env.NODE_ENV !== "test") {
