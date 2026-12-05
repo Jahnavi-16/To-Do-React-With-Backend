@@ -1,55 +1,60 @@
-import React,{Fragment,useEffect,useState} from "react";
+import React, { Fragment, useEffect, useState } from "react";
 import axios from "axios";
 import EditTodo from "./EditTodo";
 
-function ListToDo(params) {
-    const [todos,setTodos]=useState([]);
-    async function getTodos(){
+function ListToDo() {
+    const [todos, setTodos] = useState([]);
+    const [status, setStatus] = useState("loading");
+    const [error, setError] = useState("");
+
+    async function getTodos() {
+        setStatus("loading");
         try {
-            const responce = await axios.get("http://localhost:5000/todos");
-            setTodos(responce.data);
-        } catch (error) {
-            console.log(error.message);
+            const response = await axios.get("http://localhost:5000/todos");
+            setTodos(response.data);
+            setStatus("ready");
+        } catch (requestError) {
+            setError(requestError.response?.data?.error?.message || "Unable to load todos.");
+            setStatus("error");
         }
     }
 
     async function deleteToDo(id) {
         try {
-            const responce =await axios.delete(`http://localhost:5000/todos/${id}`);
-            console.log(responce.statusText);
-            setTodos(todos.filter(todo => todo.todo_id !== id));
-        } catch (error) {
-            console.log(error.message);
+            await axios.delete(`http://localhost:5000/todos/${id}`);
+            setTodos((current) => current.filter((todo) => todo.todo_id !== id));
+        } catch (requestError) {
+            setError(requestError.response?.data?.error?.message || "Unable to delete todo.");
+            setStatus("error");
         }
-        
     }
-    
 
-    useEffect(()=>{
+    useEffect(() => {
         getTodos();
-    },[])
+    }, []);
 
     return (
         <Fragment>
             <h1 className="mt-5">List of Todos:</h1>
-            <table className="table mt-5" style={{backgroundColor:"#eeeee4"}}>
-                <thead>
-                <tr>
-                    <th>Description</th>
-                    <th>Edit</th>
-                    <th>Delete</th>
-                </tr>
-                </thead>
-                <tbody>
-                {todos.map(todo=>(
-                    <tr key={todo.todo_id}>
-                        <td>{todo.item}</td>
-                        <td><EditTodo todo={todo}/></td>
-                        <td><button className="btn btn-danger" onClick={()=>deleteToDo(todo.todo_id)}>Delete</button></td>
-                    </tr>
-                ))}
-                </tbody>
-        </table>
+            {status === "loading" && <p role="status">Loading todos…</p>}
+            {status === "error" && <p role="alert">{error}</p>}
+            {status === "ready" && todos.length === 0 && <p role="status">No todos yet. Add one above.</p>}
+            {status === "ready" && todos.length > 0 && (
+                <table className="table mt-5" style={{ backgroundColor: "#eeeee4" }}>
+                    <thead>
+                        <tr><th>Description</th><th>Edit</th><th>Delete</th></tr>
+                    </thead>
+                    <tbody>
+                        {todos.map((todo) => (
+                            <tr key={todo.todo_id}>
+                                <td>{todo.item}</td>
+                                <td><EditTodo todo={todo} /></td>
+                                <td><button className="btn btn-danger" onClick={() => deleteToDo(todo.todo_id)}>Delete</button></td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            )}
         </Fragment>
     );
 }
