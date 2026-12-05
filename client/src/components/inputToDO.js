@@ -1,35 +1,41 @@
-import React,{Fragment,useState} from "react";
+import React, { Fragment, useState } from "react";
 import axios from "axios";
 
-function InputTodo()
-{
-    const [item,setItem]=useState("");
+function InputTodo() {
+    const [item, setItem] = useState("");
+    const [error, setError] = useState("");
+    const [saving, setSaving] = useState(false);
 
-    async function onSubmitForm(e) {
-        e.preventDefault();
+    async function onSubmitForm(event) {
+        event.preventDefault();
+        if (!item.trim()) {
+            setError("Enter a todo before adding it.");
+            return;
+        }
+        setSaving(true);
+        setError("");
         try {
-            const body = {item: item};
-            const response = await axios.post("http://localhost:5000/todos",body, {
-                headers: {
-                  'Content-Type': 'application/x-www-form-urlencoded'
-                }
-            });
-            console.log(response.status);
-            window.location="/";
-        } catch (error) {
-            console.log(error.message);
+            await axios.post("http://localhost:5000/todos", { item: item.trim() });
+            setItem("");
+            window.location.reload();
+        } catch (requestError) {
+            setError(requestError.response?.data?.error?.message || "Unable to add todo.");
+        } finally {
+            setSaving(false);
         }
     }
-    
-    return(
+
+    return (
         <Fragment>
-        <h1 className="text-center mt-5">Todo List</h1>
-        <form className="d-flex mt-5" onSubmit={onSubmitForm}>
-            <input type="text" className="form-control" style={{backgroundColor:"#eeeee4"}} name="item" value={item} onChange={e=>setItem(e.target.value)}/>
-            <button className="btn ml-2" style={{backgroundColor:"#eeeee4"}}>Add</button>
-        </form>
+            <h1 className="text-center mt-5">Todo List</h1>
+            <form className="d-flex mt-5" onSubmit={onSubmitForm}>
+                <label className="visually-hidden" htmlFor="todo-item">New todo</label>
+                <input id="todo-item" type="text" className="form-control" style={{ backgroundColor: "#eeeee4" }} name="item" value={item} onChange={(event) => setItem(event.target.value)} />
+                <button className="btn ml-2" disabled={saving} style={{ backgroundColor: "#eeeee4" }}>{saving ? "Adding…" : "Add"}</button>
+            </form>
+            {error && <p role="alert">{error}</p>}
         </Fragment>
-    )
+    );
 }
 
 export default InputTodo;
