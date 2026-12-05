@@ -1,83 +1,91 @@
 # To-Do React with Backend
 
-A full-stack todo application with a React client, an Express REST API, and PostgreSQL persistence. The project demonstrates the complete path from a browser interaction to a database-backed CRUD operation.
+A full-stack todo application with a React client, an Express REST API, and PostgreSQL persistence.
 
 ## Features
 
-- Create, read, update, and delete todos
-- React client with a focused task workflow
-- Express API under `/todos`
-- PostgreSQL persistence
-- CORS-enabled client/server development setup
-- Separate client and server code
+- Create, read, update, complete, and delete todos.
+- Loading, empty, validation, and error states in the client.
+- Consistent API errors with machine-readable codes.
+- PostgreSQL-backed persistence.
+- Reproducible local database through Docker Compose.
+- API and React component tests in CI.
 
-## Tech stack
+## Architecture
 
-- React
-- Create React App
-- Express
-- PostgreSQL
-- node-postgres
-- Axios
+```mermaid
+flowchart LR
+  Browser[React client] -->|Axios| API[Express REST API]
+  API -->|parameterized SQL| DB[(PostgreSQL)]
+  API --> Errors[Consistent JSON errors]
+```
 
 ## Project structure
 
-- `client/` — React frontend
-- `server/index.js` — Express API and route handlers
-- `server/db.js` — PostgreSQL client configuration
-- `package.json` — server dependencies
-- `client/package.json` — frontend dependencies
+- `client/` — Create React App frontend and component tests.
+- `server/index.js` — Express app and CRUD/completion routes.
+- `server/db.js` — environment-based PostgreSQL client.
+- `server/init.sql` — database schema used by Docker Compose.
+- `docker-compose.yml` — reproducible local PostgreSQL service.
+- `.env.example` — safe connection placeholders.
 
-## Database setup
+## Setup
 
-Create a PostgreSQL database and a todo table before starting the API.
+### Option A: Docker PostgreSQL
 
-```sql
-CREATE TABLE todo (
-  todo_id SERIAL PRIMARY KEY,
-  item TEXT NOT NULL
-);
-```
-
-The current server configuration is intended for local development. Update the PostgreSQL connection values in `server/db.js` for your environment and move them to environment variables before deploying.
-
-## Run locally
-
-Start the API from the repository root:
+Prerequisites: Node.js 20+, npm, and Docker.
 
 ```bash
+cp .env.example .env
+docker compose up -d postgres
 npm install
 node server/index.js
 ```
 
-The API listens on http://localhost:5000.
-
-In a second terminal, start the React client:
+In a second terminal:
 
 ```bash
-cd client
-npm install
-npm start
+npm install --prefix client
+npm start --prefix client
 ```
 
-The client runs on http://localhost:3000.
+Open http://localhost:3000. The API listens on http://localhost:5000.
 
-## API routes
+### Option B: Existing PostgreSQL
 
-- `GET /todos` — list all todos
-- `GET /todos/:id` — fetch one todo
-- `POST /todos` — create a todo with an `item` field
-- `PUT /todos/:id` — update a todo with an `item` field
-- `DELETE /todos/:id` — delete a todo
+Create a database, copy `.env.example` to `.env`, fill in the `PG*` variables, then apply the schema:
 
-## Verification
+```bash
+psql "$PGDATABASE" -f server/init.sql
+```
 
-- Create a todo from the React client.
-- Refresh and confirm the todo is loaded from PostgreSQL.
-- Edit and delete a todo.
-- Call `GET /todos` directly and inspect the JSON response.
-- Run `npm run build` from `client/` before deployment.
+The server reads `DATABASE_URL` when supplied; otherwise it uses the individual `PG*` variables. Never commit `.env` or passwords.
 
-## Current scope
+## API
 
-This project is a local-development full-stack prototype. It still needs environment-based database configuration, API validation, consistent error responses, automated client and API tests, and deployment configuration before production use.
+- `GET /todos` — list todos.
+- `GET /todos/:id` — fetch one todo.
+- `POST /todos` — create with JSON `{ "item": "..." }`.
+- `PUT /todos/:id` — edit with JSON `{ "item": "..." }`.
+- `PATCH /todos/:id` — complete/uncomplete with JSON `{ "completed": true }`.
+- `DELETE /todos/:id` — delete a todo.
+
+Errors use this shape:
+
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "item is required" } }
+```
+
+## Tests and builds
+
+```bash
+npm test
+npm test --prefix client -- --watchAll=false
+npm run build --prefix client
+```
+
+CI runs API tests, client tests, the client production build, and server syntax checks.
+
+## Limitations and roadmap
+
+The API has no authentication, pagination, or production rate limiting. The next steps are a hosted database, authenticated accounts, API contract generation, and browser-level end-to-end tests.
