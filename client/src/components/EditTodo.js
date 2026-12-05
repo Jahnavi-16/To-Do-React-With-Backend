@@ -3,12 +3,14 @@ import axios from "axios";
 
 function EditTodo({todo}) {
     const [item,setItem]=useState(todo.item);
+    const [error, setError] = useState("");
     
     //edit item function
     async function updateItem(e,id) {
         try {
             e.preventDefault();
-            
+            if (!item.trim()) { setError("Todo text cannot be empty."); return; }
+            setError("");
             const body = {item: item};
             const response = await axios.put(`http://localhost:5000/todos/${id}`,body, {
                 headers: {
@@ -17,8 +19,8 @@ function EditTodo({todo}) {
             });
             console.log(response.statusText);
             window.location="/";
-        } catch (error) {
-            console.log(error.message);
+        } catch (requestError) {
+            setError(requestError.response?.data?.error?.message || "Unable to update todo.");
         }
     }
 
@@ -36,6 +38,7 @@ function EditTodo({todo}) {
                 <button type="button" className="btn-close" data-bs-dismiss="modal" onClick={()=>setItem(todo.item)}></button>
             </div>
             <div className="modal-body">
+                {error && <p role="alert">{error}</p>}
                 <input type="text" className="form-control" value={item} onChange={e=>setItem(e.target.value)}></input>
             </div>
             <div className="modal-footer">
